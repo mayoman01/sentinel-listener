@@ -5,13 +5,23 @@ app = Flask(__name__)
 
 @app.route('/', methods=['GET'])
 def home():
-    return "Sentinel Listener is Awake!", 200
+    return "Sentinel Cloud Listener is Active!", 200
 
 @app.route('/webhook', methods=['POST'])
 def webhook():
-    data = request.json
-    print(f"🚨 ALERT: {data}", flush=True)
-    # TODO: Save 'data' to a database here so Sentinel can read it later
+    # force=True tells Flask to read the data as JSON 
+    # even if TradingView sends it as "text/plain"
+    data = request.get_json(force=True, silent=True)
+    
+    # If that fails, try reading raw data
+    if not data:
+        try:
+            import json
+            data = json.loads(request.data)
+        except:
+            data = {"error": "Could not parse JSON"}
+
+    print(f"🚨 SIGNAL RECEIVED: {data}", flush=True)
     return jsonify({"status": "success"}), 200
 
 if __name__ == '__main__':
